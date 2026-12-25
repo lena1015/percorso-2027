@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archivio Conoscenza 2027</title>
+<style>
+:root{
+  --bg:#eef3f0;--card:#fff;--fg:#14241d;--mut:#5b6d64;--line:#d3ded8;
+  --acc:#0b7a4b;--on:#fff;--bad:#b3362b;--soft:#e3ede8;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1713;--card:#17231d;--fg:#e6efea;--mut:#98aba1;--line:#2a3a32;
+    --acc:#43c488;--on:#08130e;--bad:#ff8a7a;--soft:#1f3028;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:740px;margin:auto;padding:18px 16px 64px}
+h1{font-size:25px;margin:0}
+h2{font-size:18px;margin:22px 0 10px}
+h3{font-size:15px;margin:14px 0 6px;color:var(--acc)}
+.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;margin:14px 0 10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:10;overflow-x:auto}
+nav button{flex:1;padding:10px 8px;font-size:13px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:10px;font-weight:600;white-space:nowrap;cursor:pointer}
+nav button.sel{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.search-bar{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;margin-bottom:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{padding:6px 11px;font-size:12px;font-weight:600;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.chip.sel{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.card-title{font-weight:700;font-size:15px;color:var(--fg)}
+.card-meta{font-size:12px;color:var(--mut)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);white-space:nowrap}
+.card-body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;color:var(--fg)}
+.actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:13px;font-weight:600}
+button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+button.del{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent);padding:5px 9px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.full{grid-column:1/-1}
+input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:80px}
+.modes{display:flex;gap:8px;margin-top:8px}
+.modes button{flex:1;padding:10px}
+.meta-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}
+.meter{height:6px;background:var(--line);border-radius:999px;overflow:hidden;flex:1;min-width:120px}
+.meter>i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.editor-box{background:var(--soft);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);border-radius:10px;padding:10px;margin-top:8px;display:grid;gap:8px}
+.sub-list{margin-top:8px;display:grid;gap:6px}
+.sub-item{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.empty{text-align:center;color:var(--mut);padding:20px;background:var(--card);border:1px dashed var(--line);border-radius:12px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Archivio Conoscenza 2027</h1>
+  <div class="mut">Libri, appunti AI, workflow Gemini e file essenziali — separato dal tracker quotidiano</div>
+  <nav id="nav"></nav>
+  <div id="app"></div>
+  <h2>Copia di sicurezza</h2>
+  <div class="modes">
+    <button id="exp" type="button">Esporta dati (.json)</button>
+    <button id="imp" type="button">Importa dati (.json)</button>
+    <button id="expMd" type="button">Esporta tutto (.md)</button>
+  </div>
+  <div class="meta-bar">
+    <span id="storageTxt">Spazio locale: calcolo...</span>
+    <div class="meter"><i id="storageBar" style="width:0%"></i></div>
+  </div>
+  <input id="file" type="file" accept=".json" hidden>
+  <div id="toast" class="toast" hidden></div>
+</main>
+<script>
+const KEY = 'archivio_conoscenza_2027_v1';
+
+// Categorie delle note e degli appunti (con AI Learning in primo piano)
+const CATS = {
+  AI_LEARNING: 'AI Learning',
+  LIBRO_AI: 'Libro AI',
+  ATOMIC: 'Atomic Habits',
+  ROMANZI: 'Romanzi letti',
+  GEMINI: 'Gemini & Workflow',
+  PROMPT: 'Libreria Prompt'
+};
+
+function seedData() {
+  return {
+    books: [
+      {
+        id: 'b1',
+        title: 'Libro AI (nuovo)',
+        author: 'In lettura',
+        cat: 'LIBRO_AI',
+        status: 'In lettura',
+        progress: 'Capitolo 1',
+        notes: 'Testo integrale/riassunto del libro AI acquistato. Usa gli estratti qui sotto per capitolo.',
+        excerpts: [
+          { id: 'ex1', ref: 'Cap. 1 · Formula 7+3', text: '7 minuti di prova attiva + 3 righe di sintesi personale fissano più di 30 minuti di rilettura.' }
+        ]
+      },
+      {
+        id: 'b2',
+        title: 'Atomic Habits',
+        author: 'James Clear',
+        cat: 'ATOMIC',
+        status: 'In arrivo',
+        progress: '0%',
+        notes: 'Spazio per trascrivere le idee chiave del documento/libro: 4 leggi, identità, attrito ambientale.',
+        excerpts: []
+      },
+      {
+        id: 'b3',
+        title: 'Il giro del mondo in 80 giorni',
+        author: 'Jules Verne',
+        cat: 'ROMANZI',
+        status: 'In lettura',
+        progress: '50 pagine',
+        notes: 'Contenuto trasferito da Romanzi letti.docx: personaggi, tappe, spunti per temi e collegamenti.',
+        excerpts: []
+      }
+    ],
+    notes: [
+      {
+        id: 'n0',
+        cat: 'AI_LEARNING',
+        title: 'Contenuto AI learning.docx (base)',
+        tag: 'Documento importato',
+        body: 'Incolla o espandi qui tutto il testo del tuo file AI learning.docx (concetti, appunti su Claude/LLM, esempi di prompting e utilizzi di Gemini) così non resta intrappolato in un .docx.'
+      },
+      {
+        id: 'n1',
+        cat: 'GEMINI',
+        title: 'Vacanze di Natale (23/12 – 06/01) · PDF + Voce',
+        tag: 'Routine',
+        body: 'Carica le pagine di Biologia (blocchi da 4–5 pagine al giorno) e il 4 gennaio fai l\'interrogazione simulata di Storia e Filosofia usando la voce (una domanda alla volta, senza farti dire la soluzione).'
+      },
+      {
+        id: 'n2',
+        cat: 'GEMINI',
+        title: '10 min video AI · Gemini su YouTube',
+        tag: 'Routine',
+        body: 'Premi il tasto Gemini sul video e chiedi "Estrai i 3 concetti applicabili subito e il minutaggio esatto", poi scrivi le 3 righe della tua Formula 7+3.'
+      },
+      {
+        id: 'n3',
+        cat: 'GEMINI',
+        title: 'B2 e CV (marzo/aprile) · Canvas',
+        tag: 'Routine',
+        body: 'Apri Canvas per i Writing B2 (Test 1–6) e per il CV da mandare ai camp estivi/lavori stagionali: modifica solo i paragrafi deboli senza rigenerare tutto.'
+      },
+      {
+        id: 'n4',
+        cat: 'GEMINI',
+        title: 'Fine mese · Analisi dati / File upload',
+        tag: 'Routine',
+        body: 'Premi "Esporta dati" nell\'app Percorso 2027 (percorso-2027-dati.json), caricalo con la skill auditor-60-20-20 e chiedi: abitudini più saltate, scostamenti budget e correttivi per il mese successivo.'
+      },
+      {
+        id: 'n5',
+        cat: 'GEMINI',
+        title: 'Aggiornare la web app · Canvas (codice)',
+        tag: 'Routine',
+        body: 'Carica il file HTML in chat e chiedi una modifica precisa alla volta, testandola subito nell\'anteprima laterale.'
+      },
+      {
+        id: 'n6',
+        cat: 'GEMINI',
+        title: 'Confronto facoltà / conti / bandi · Deep Research',
+        tag: 'Routine',
+        body: 'Usalo solo 1–2 volte al mese per compiti grossi: requisiti TOLC (Biotecnologie vs Scienze Biologiche) o conti under 30 gratuiti.'
+      },
+      {
+        id: 'n7',
+        cat: 'PROMPT',
+        title: 'Skill: tutor-tolc',
+        tag: 'Scuola/TOLC',
+        body: 'RUOLO: Tutor universitario di Biologia, Biotecnologie e materie di 4ª superiore, esigente e sintetico.\nOBIETTIVO: Farmi capire e ricordare l\'argomento, non fare il lavoro al posto mio.\nREGOLE: 1) Chiedi appunti/PDF se mancano. 2) 3 domande diagnostiche. 3) Spiega solo ciò che sbaglio. 4) 5 domande una alla volta. 5) Prima indizio, non soluzione. 6) Chiudi con voto 1–10 e 2 lacune.'
+      },
+      {
+        id: 'n8',
+        cat: 'PROMPT',
+        title: 'Skill: coach-b2',
+        tag: 'Inglese B2',
+        body: 'RUOLO: Esaminatore e tutor inglese B2, diretto e rigoroso.\nREGOLE: Per Writing isola i 3 errori ricorrenti più gravi e proponi 1–2 alternative B2/C1. Per Speaking una domanda alla volta.'
+      },
+      {
+        id: 'n9',
+        cat: 'PROMPT',
+        title: 'Skill: auditor-60-20-20',
+        tag: 'Finanza',
+        body: 'RUOLO: Analista finanza personale numerico e critico.\nREGOLE: Applica 60/20/20 (Fondo intoccabile / Obiettivi e B2 / Svago e regali). Separa sempre Obiettivi da Svago/Regalo. Niente prediche, solo numeri e azioni correttive.'
+      }
+    ],
+    // In Documenti restano solo i 2 file essenziali richiesti
+    docs: [
+      {
+        id: 'd1',
+        name: 'Codice Attuale App.docx',
+        type: 'HTML / Codice',
+        where: 'Backup locale / Drive',
+        desc: 'Codice di riferimento della web app principale Percorso di crescita 2027.'
+      },
+      {
+        id: 'd2',
+        name: 'premi_voti_2026_2027_spese.xlsx',
+        type: 'Foglio Excel',
+        where: 'Archivio locale / Drive',
+        desc: 'Registro ufficiale voti, premi scolastici e spese 2026/2027.'
+      }
+    ]
+  };
+}
+
+let S;
+try {
+  const raw = JSON.parse(localStorage.getItem(KEY));
+  if (raw && raw.books && raw.notes && raw.docs) {
+    S = raw;
+    S.books = S.books.map(b => ({ excerpts: [], ...b }));
+  } else {
+    S = seedData();
+  }
+} catch (e) {
+  S = seedData();
+}
+
+function updateStorageMeter() {
+  const bytes = new Blob([JSON.stringify(S)]).size;
+  const maxBytes = 5 * 1024 * 1024; // ~5 MB indicativi per localStorage
+  const pct = Math.min(100, Math.round((bytes / maxBytes) * 100));
+  const kb = (bytes / 1024).toFixed(1);
+  if ($('storageTxt')) $('storageTxt').textContent = `Spazio locale: ${kb} KB / ~5 MB (${pct}%)`;
+  if ($('storageBar')) $('storageBar').style.width = pct + '%';
+}
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    updateStorageMeter();
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('Salvataggio locale bloccato o pieno: esporta un backup .json');
+    return false;
+  }
+}
+
+const $ = id => document.getElementById(id);
+function el(tag, props, ...children) {
+  const e = document.createElement(tag);
+  Object.assign(e, props || {});
+  e.append(...children);
+  return e;
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(window._t);
+  window._t = setTimeout(() => t.hidden = true, 2200);
+}
+function copyText(text) {
+  const ta = el('textarea', { value: text, style: 'position:fixed;left:-9999px' });
+  document.body.append(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('Copiato negli appunti'); } catch (e) { toast('Impossibile copiare'); }
+  ta.remove();
+}
+
+let tab = 'Appunti';
+let catFilter = 'ALL';
+let query = '';
+let editingNoteId = null;
+let editingBookId = null;
+
+function renderNotes() {
+  const search = el('input', {
+    className: 'search-bar',
+    placeholder: 'Cerca tra AI Learning, Libro AI, Atomic Habits, Gemini, prompt...',
+    value: query
+  });
+  search.oninput = () => { query = search.value; renderListOnly(); };
+
+  const chips = el('div', { className: 'chips' });
+  [['ALL', 'Tutti'], ['AI_LEARNING', 'AI Learning'], ['LIBRO_AI', 'Libro AI'], ['ATOMIC', 'Atomic Habits'], ['GEMINI', 'Gemini'], ['PROMPT', 'Prompt']].forEach(([val, lbl]) => {
+    const b = el('button', { type: 'button', className: 'chip' + (catFilter === val ? ' sel' : ''), textContent: lbl });
+    b.onclick = () => { catFilter = val; editingNoteId = null; render(); };
+    chips.append(b);
+  });
+
+  const listWrap = el('div', { id: 'notesList' });
+
+  function renderListOnly() {
+    listWrap.innerHTML = '';
+    const q = query.trim().toLowerCase();
+    const filtered = S.notes.filter(n => {
+      if (catFilter !== 'ALL' && n.cat !== catFilter) return false;
+      if (!q) return true;
+      return (n.title + ' ' + n.body + ' ' + (n.tag || '')).toLowerCase().includes(q);
+    });
+    if (!filtered.length) {
+      listWrap.append(el('div', { className: 'empty' }, 'Nessun appunto trovato. Aggiungine uno qui sotto.'));
+      return;
+    }
+    filtered.forEach(n => {
+      const copyBtn = el('button', { type: 'button', textContent: 'Copia' });
+      copyBtn.onclick = () => copyText(n.body);
+      const editBtn = el('button', { type: 'button', textContent: editingNoteId === n.id ? 'Chiudi' : 'Modifica' });
+      editBtn.onclick = () => { editingNoteId = editingNoteId === n.id ? null : n.id; renderListOnly(); };
+      const delBtn = el('button', { type: 'button', className: 'del', textContent: 'Elimina' });
+      delBtn.onclick = () => {
+        S.notes = S.notes.filter(x => x.id !== n.id);
+        if (editingNoteId === n.id) editingNoteId = null;
+        save(); renderListOnly();
+      };
+
+      const cardChildren = [
+        el('div', { className: 'card-head' },
+          el('div', {},
+            el('div', { className: 'card-title' }, n.title),
+            el('div', { className: 'card-meta' }, n.tag || 'Nota')
+          ),
+          el('span', { className: 'badge' }, CATS[n.cat] || n.cat)
+        ),
+        el('div', { className: 'card-body' }, n.body),
+        el('div', { className: 'actions' }, copyBtn, editBtn, delBtn)
+      ];
+
+      // Editor inline per incollare o aggiornare interi documenti (es. AI learning.docx)
+      if (editingNoteId === n.id) {
+        const tInp = el('input', { value: n.title, placeholder: 'Titolo' });
+        const tagInp = el('input', { value: n.tag || '', placeholder: 'Tag' });
+        const bodyTa = el('textarea', { value: n.body, style: 'min-height:160px' });
+        const saveBtn = el('button', { type: 'button', className: 'go', textContent: 'Salva modifiche' });
+        saveBtn.onclick = () => {
+          n.title = tInp.value.trim() || n.title;
+          n.tag = tagInp.value.trim() || 'Appunto';
+          n.body = bodyTa.value;
+          editingNoteId = null;
+          if (save()) {
+            toast('Appunto salvato');
+            renderListOnly();
+          }
+        };
+        cardChildren.push(el('div', { className: 'editor-box' }, tInp, tagInp, bodyTa, saveBtn));
+      }
+
+      listWrap.append(el('div', { className: 'card' }, ...cardChildren));
+    });
+  }
+  renderListOnly();
+
+  const f = el('form');
+  const fCat = el('select', {}, ...Object.entries(CATS).map(([k, lbl]) => el('option', { value: k }, lbl)));
+  fCat.value = catFilter === 'ALL' ? 'AI_LEARNING' : catFilter;
+  const fTag = el('input', { placeholder: 'Tag (es. Cap. 2, AI learning, Scuola)' });
+  const fTitle = el('input', { className: 'full', placeholder: 'Titolo appunto, sezione del libro o prompt', required: true });
+  const fBody = el('textarea', { className: 'full', style: 'min-height:120px', placeholder: 'Incolla qui il contenuto completo del documento o le tue note...', required: true });
+  f.append(fCat, fTag, fTitle, fBody, el('button', { type: 'submit', className: 'go full' }, '+ Salva appunto'));
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!fTitle.value.trim() || !fBody.value.trim()) return;
+    S.notes.unshift({ id: 'n' + Date.now(), cat: fCat.value, tag: fTag.value.trim() || 'Appunto', title: fTitle.value.trim(), body: fBody.value.trim() });
+    save(); toast('Appunto salvato'); render();
+  };
+
+  return el('div', {}, search, chips, listWrap, el('h3', {}, 'Nuovo appunto / testo di documento'), f);
+}
+
+function renderBooks() {
+  const cards = S.books.map(b => {
+    b.excerpts = Array.isArray(b.excerpts) ? b.excerpts : [];
+    const delBtn = el('button', { type: 'button', className: 'del', textContent: 'Elimina' });
+    delBtn.onclick = () => { S.books = S.books.filter(x => x.id !== b.id); save(); render(); };
+    const statusBtn = el('button', { type: 'button', textContent: b.status === 'Completato' ? 'Segna in lettura' : 'Segna completato' });
+    statusBtn.onclick = () => { b.status = b.status === 'Completato' ? 'In lettura' : 'Completato'; save(); render(); };
+    const editBtn = el('button', { type: 'button', textContent: editingBookId === b.id ? 'Chiudi quaderno' : 'Modifica / Estratti' });
+    editBtn.onclick = () => { editingBookId = editingBookId === b.id ? null : b.id; render(); };
+    const copyBtn = el('button', { type: 'button', textContent: 'Copia note' });
+    copyBtn.onclick = () => {
+      const txt = `${b.title}\n${b.notes || ''}\n` + b.excerpts.map(ex => `- [${ex.ref}] ${ex.text}`).join('\n');
+      copyText(txt);
+    };
+
+    const excerptsEl = b.excerpts.length ? el('div', { className: 'sub-list' },
+      ...b.excerpts.map(ex => el('div', { className: 'sub-item' },
+        el('strong', {}, ex.ref || 'Estratto'),
+        el('div', { className: 'card-body', style: 'margin-top:3px' }, ex.text)
+      ))
+    ) : null;
+
+    const children = [
+      el('div', { className: 'card-head' },
+        el('div', {},
+          el('div', { className: 'card-title' }, b.title),
+          el('div', { className: 'card-meta' }, `${b.author || 'Autore n/d'} · Avanzamento: ${b.progress || '—'} · ${b.excerpts.length} estratti`)
+        ),
+        el('span', { className: 'badge' }, b.status)
+      ),
+      el('div', { className: 'card-body' }, b.notes || ''),
+      ...(excerptsEl ? [excerptsEl] : []),
+      el('div', { className: 'actions' }, statusBtn, editBtn, copyBtn, delBtn)
+    ];
+
+    // Quaderno interno per incollare il testo del libro/documento e aggiungere estratti per capitolo
+    if (editingBookId === b.id) {
+      const progInp = el('input', { value: b.progress || '', placeholder: 'Avanzamento (es. Cap. 4 / 120 p.)' });
+      const notesTa = el('textarea', { value: b.notes || '', style: 'min-height:170px', placeholder: 'Contenuto completo o riassunto del documento/libro...' });
+      const saveBookBtn = el('button', { type: 'button', className: 'go', textContent: 'Salva testo libro' });
+      saveBookBtn.onclick = () => {
+        b.progress = progInp.value.trim();
+        b.notes = notesTa.value;
+        if (save()) {
+          toast('Contenuto libro salvato');
+          render();
+        }
+      };
+      const exRef = el('input', { placeholder: 'Riferimento (es. Cap. 2 · p. 45)' });
+      const exText = el('textarea', { placeholder: 'Cita o riassumi un passaggio chiave...' });
+      const addExBtn = el('button', { type: 'button', textContent: '+ Aggiungi estratto / capitolo' });
+      addExBtn.onclick = () => {
+        if (!exText.value.trim()) return;
+        b.excerpts.push({ id: 'ex' + Date.now(), ref: exRef.value.trim() || 'Estratto', text: exText.value.trim() });
+        if (save()) {
+          toast('Estratto aggiunto');
+          render();
+        }
+      };
+      children.push(el('div', { className: 'editor-box' }, progInp, notesTa, saveBookBtn, exRef, exText, addExBtn));
+    }
+
+    return el('div', { className: 'card' }, ...children);
+  });
+
+  const f = el('form');
+  const fTitle = el('input', { placeholder: 'Titolo libro o documento', required: true });
+  const fAuthor = el('input', { placeholder: 'Autore' });
+  const fCat = el('select', {},
+    el('option', { value: 'LIBRO_AI' }, 'Libro AI'),
+    el('option', { value: 'ATOMIC' }, 'Atomic Habits'),
+    el('option', { value: 'ROMANZI' }, 'Romanzi letti')
+  );
+  const fProg = el('input', { placeholder: 'Avanzamento (es. Cap. 1)' });
+  const fNotes = el('textarea', { className: 'full', placeholder: 'Appunti iniziali o testo...' });
+  f.append(fTitle, fAuthor, fCat, fProg, fNotes, el('button', { type: 'submit', className: 'go full' }, '+ Aggiungi libro'));
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!fTitle.value.trim()) return;
+    S.books.unshift({
+      id: 'b' + Date.now(),
+      title: fTitle.value.trim(),
+      author: fAuthor.value.trim(),
+      cat: fCat.value,
+      status: 'In lettura',
+      progress: fProg.value.trim() || '0%',
+      notes: fNotes.value.trim(),
+      excerpts: []
+    });
+    save();
+    toast('Libro aggiunto');
+    render();
+  };
+
+  return el('div', {},
+    el('h2', {}, 'Libri & Quaderni di lettura'),
+    ...cards,
+    el('h3', {}, 'Nuovo libro'),
+    f
+  );
+}
+
+function renderDocs() {
+  const cards = S.docs.map(d => {
+    const actions = [];
+    if (d.url) {
+      const link = el('a', { className: 'btn', href: d.url, target: '_blank', rel: 'noopener', textContent: 'Apri link' });
+      actions.push(link);
+    }
+    if (d.fileData) {
+      const dl = el('a', { className: 'btn', href: d.fileData, download: d.fileName || d.name, textContent: 'Scarica allegato' });
+      actions.push(dl);
+    }
+
+    const delBtn = el('button', { type: 'button', className: 'del', textContent: 'Elimina' });
+    delBtn.onclick = () => {
+      S.docs = S.docs.filter(x => x.id !== d.id);
+      save();
+      render();
+    };
+
+    const fileInput = el('input', { type: 'file', hidden: true });
+    fileInput.onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 3.5 * 1024 * 1024) {
+        toast('File troppo grande (max ~3.5 MB). Usa il campo link Drive.');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        d.fileData = reader.result;
+        d.fileName = f.name;
+        d.fileSize = Math.round(f.size / 1024) + ' KB';
+        if (save()) {
+          toast('File allegato');
+          render();
+        }
+      };
+      reader.readAsDataURL(f);
+      e.target.value = '';
+    };
+
+    const attachBtn = el('button', { type: 'button', textContent: d.fileData ? 'Sostituisci file' : '+ Allega file' });
+    attachBtn.onclick = () => fileInput.click();
+    actions.push(attachBtn, delBtn);
+
+    const statusMeta = d.fileData
+      ? `Allegato locale: ${d.fileName} (${d.fileSize || 'salvato'})`
+      : (d.where || 'Drive / PC');
+
+    return el('div', { className: 'card' },
+      el('div', { className: 'card-head' },
+        el('div', {},
+          el('div', { className: 'card-title' }, d.name),
+          el('div', { className: 'card-meta' }, statusMeta)
+        ),
+        el('span', { className: 'badge' }, d.fileData ? 'Allegato' : (d.type || 'File'))
+      ),
+      el('div', { className: 'card-body' }, d.desc || ''),
+      el('div', { className: 'actions' }, ...actions, fileInput)
+    );
+  });
+
+  const f = el('form');
+  const fName = el('input', { placeholder: 'Nome file (es. appunti_biologia.pdf)', required: true });
+  const fType = el('select', {}, ...['Word / Doc', 'PDF', 'Foglio Excel', 'HTML / Codice', 'Altro'].map(t => el('option', { value: t }, t)));
+  const fWhere = el('input', { className: 'full', placeholder: 'Dove si trova (es. Google Drive / Cartella Studio)' });
+  const fUrl = el('input', { className: 'full', placeholder: 'Link diretto opzionale (es. URL di Google Drive / Docs)' });
+  const fFile = el('input', { type: 'file', className: 'full' });
+  const fDesc = el('textarea', { className: 'full', placeholder: 'A cosa serve questo file...' });
+  f.append(
+    fName, fType, fWhere, fUrl,
+    el('div', { className: 'full mut' }, 'Allega file direttamente (opzionale, max ~3.5 MB):'),
+    fFile, fDesc,
+    el('button', { type: 'submit', className: 'go full' }, '+ Aggiungi documento all\'indice')
+  );
+  f.onsubmit = e => {
+    e.preventDefault();
+    if (!fName.value.trim()) return;
+    const newDoc = {
+      id: 'd' + Date.now(),
+      name: fName.value.trim(),
+      type: fType.value,
+      where: fWhere.value.trim(),
+      url: fUrl.value.trim(),
+      desc: fDesc.value.trim()
+    };
+    const file = fFile.files && fFile.files[0];
+    if (file) {
+      if (file.size > 3.5 * 1024 * 1024) {
+        toast('File troppo grande (max ~3.5 MB). Usa il campo link Drive.');
+        return;
+      }
+      const r = new FileReader();
+      r.onload = () => {
+        newDoc.fileData = r.result;
+        newDoc.fileName = file.name;
+        newDoc.fileSize = Math.round(file.size / 1024) + ' KB';
+        S.docs.unshift(newDoc);
+        if (save()) {
+          toast('Documento allegato');
+          render();
+        }
+      };
+      r.readAsDataURL(file);
+    } else {
+      S.docs.unshift(newDoc);
+      save(); toast('Documento registrato'); render();
+    }
+  };
+
+  return el('div', {},
+    el('h2', {}, 'File essenziali'),
+    el('div', { className: 'mut', style: 'margin-bottom:10px' }, 'Solo il codice attuale dell\'app e il registro voti/premi/spese. Tutto il resto vive già in Appunti e Libri.'),
+    ...(cards.length ? cards : [el('div', { className: 'empty' }, 'Nessun documento nell\'indice.')]),
+    el('h3', {}, 'Aggiungi / aggiorna file essenziale'), f
+  );
+}
+
+function render() {
+  const nav = $('nav');
+  nav.innerHTML = '';
+  ['Appunti', 'Libri', 'Documenti'].forEach(t => {
+    const b = el('button', { type: 'button', className: t === tab ? 'sel' : '', textContent: t });
+    b.onclick = () => { tab = t; render(); };
+    nav.append(b);
+  });
+  const app = $('app');
+  app.innerHTML = '';
+  app.append(tab === 'Appunti' ? renderNotes() : tab === 'Libri' ? renderBooks() : renderDocs());
+  updateStorageMeter();
+}
+
+// Esportazione Markdown unica per studio/revisione fuori dall'app
+$('expMd').onclick = () => {
+  const lines = ['# Archivio Conoscenza 2027', ''];
+  lines.push('## Libri');
+  S.books.forEach(b => {
+    lines.push(`### ${b.title} (${b.status} · ${b.progress || '—'})`, b.notes || '');
+    (b.excerpts || []).forEach(ex => lines.push(`- **${ex.ref}**: ${ex.text}`));
+    lines.push('');
+  });
+  lines.push('## Appunti & AI Learning');
+  S.notes.forEach(n => lines.push(`### [${CATS[n.cat] || n.cat}] ${n.title}`, n.body, ''));
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: 'archivio-conoscenza-2027.md' });
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('Esportato in Markdown');
+};
+
+$('exp').onclick = () => {
+  const b = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(b), download: 'archivio-conoscenza-2027.json' });
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Backup esportato');
+};
+$('imp').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const raw = JSON.parse(r.result);
+      if (!raw || !raw.books || !raw.notes || !raw.docs) throw new Error('Formato non valido');
+      S = raw; save(); render(); toast('Dati importati');
+    } catch (err) { toast('Errore importazione'); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+};
+
+render();
+</script>
+</body>
+</html>
