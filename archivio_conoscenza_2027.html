@@ -37,6 +37,9 @@ nav button.sel{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .card-meta{font-size:12px;color:var(--mut)}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);white-space:nowrap}
 .card-body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;color:var(--fg)}
+.card-body.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+.read-more-btn{background:none;border:0;color:var(--acc);font-weight:700;font-size:13px;padding:4px 0;cursor:pointer;margin-top:2px;display:inline-block}
+.read-more-btn:hover{text-decoration:underline}
 .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:13px;font-weight:600}
 button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
@@ -278,6 +281,32 @@ let catFilter = 'ALL';
 let query = '';
 let editingNoteId = null;
 let editingBookId = null;
+let expandedIds = new Set();
+
+function makeCollapsibleBody(id, text, threshold = 180) {
+  const txt = text || '';
+  const isLong = txt.length > threshold || txt.split('\n').length > 3;
+  if (!isLong) return [el('div', { className: 'card-body' }, txt)];
+  const isExp = expandedIds.has(id);
+  const bodyEl = el('div', { className: 'card-body' + (isExp ? '' : ' clamped') }, txt);
+  const toggleBtn = el('button', {
+    type: 'button',
+    className: 'read-more-btn',
+    textContent: isExp ? 'Mostra meno' : 'Leggi tutto'
+  });
+  toggleBtn.onclick = () => {
+    if (expandedIds.has(id)) {
+      expandedIds.delete(id);
+      bodyEl.classList.add('clamped');
+      toggleBtn.textContent = 'Leggi tutto';
+    } else {
+      expandedIds.add(id);
+      bodyEl.classList.remove('clamped');
+      toggleBtn.textContent = 'Mostra meno';
+    }
+  };
+  return [bodyEl, toggleBtn];
+}
 
 function renderNotes() {
   const search = el('input', {
@@ -328,7 +357,7 @@ function renderNotes() {
           ),
           el('span', { className: 'badge' }, CATS[n.cat] || n.cat)
         ),
-        el('div', { className: 'card-body' }, n.body),
+        ...makeCollapsibleBody('note-' + n.id, n.body),
         el('div', { className: 'actions' }, copyBtn, editBtn, delBtn)
       ];
 
@@ -391,7 +420,7 @@ function renderBooks() {
     const excerptsEl = b.excerpts.length ? el('div', { className: 'sub-list' },
       ...b.excerpts.map(ex => el('div', { className: 'sub-item' },
         el('strong', {}, ex.ref || 'Estratto'),
-        el('div', { className: 'card-body', style: 'margin-top:3px' }, ex.text)
+        ...makeCollapsibleBody('ex-' + ex.id, ex.text, 160)
       ))
     ) : null;
 
@@ -403,7 +432,7 @@ function renderBooks() {
         ),
         el('span', { className: 'badge' }, b.status)
       ),
-      el('div', { className: 'card-body' }, b.notes || ''),
+      ...makeCollapsibleBody('book-' + b.id, b.notes || ''),
       ...(excerptsEl ? [excerptsEl] : []),
       el('div', { className: 'actions' }, statusBtn, editBtn, copyBtn, delBtn)
     ];
