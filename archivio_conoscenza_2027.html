@@ -37,19 +37,19 @@ nav button.sel{background:var(--acc);color:var(--on);border-color:var(--acc)}
 .card-meta{font-size:12px;color:var(--mut)}
 .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);white-space:nowrap}
 .card-body{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;color:var(--fg)}
-.card-body.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;position:relative}
+.card-body.clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .read-more-btn{background:none;border:0;color:var(--acc);font-weight:700;font-size:13px;padding:4px 0;cursor:pointer;margin-top:2px;display:inline-block}
 .read-more-btn:hover{text-decoration:underline}
 .actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:13px;font-weight:600}
+button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
 button.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
 button.del{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent);padding:5px 9px}
 form{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
 .full{grid-column:1/-1}
 input,select,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:0;width:100%}
 textarea{resize:vertical;min-height:80px}
-.modes{display:flex;gap:8px;margin-top:8px}
-.modes button{flex:1;padding:10px}
+.modes{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.modes button{flex:1;padding:10px;min-width:140px}
 .meta-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mut)}
 .meter{height:6px;background:var(--line);border-radius:999px;overflow:hidden;flex:1;min-width:120px}
 .meter>i{display:block;height:100%;background:var(--acc);transition:width .25s}
@@ -63,7 +63,7 @@ textarea{resize:vertical;min-height:80px}
 <body>
 <main>
   <h1>Archivio Conoscenza 2027</h1>
-  <div class="mut">Libri, appunti AI, workflow Gemini e file essenziali — separato dal tracker quotidiano</div>
+  <div class="mut">Libri, appunti AI, workflow Gemini e cartella Drive — separato dal tracker quotidiano</div>
   <nav id="nav"></nav>
   <div id="app"></div>
   <h2>Copia di sicurezza</h2>
@@ -82,7 +82,7 @@ textarea{resize:vertical;min-height:80px}
 <script>
 const KEY = 'archivio_conoscenza_2027_v1';
 
-// Categorie delle note e degli appunti (con AI Learning in primo piano)
+// Categorie principali di appunti, riassunti e prompt
 const CATS = {
   AI_LEARNING: 'AI Learning',
   LIBRO_AI: 'Libro AI',
@@ -101,10 +101,11 @@ function seedData() {
         author: 'In lettura',
         cat: 'LIBRO_AI',
         status: 'In lettura',
-        progress: 'Capitolo 1',
-        notes: 'Testo integrale/riassunto del libro AI acquistato. Usa gli estratti qui sotto per capitolo.',
+        progress: 'Capitolo 2',
+        notes: 'Testo/riassunto del libro AI. Usa gli estratti qui sotto per capitolo.',
         excerpts: [
-          { id: 'ex1', ref: 'Cap. 1 · Formula 7+3', text: '7 minuti di prova attiva + 3 righe di sintesi personale fissano più di 30 minuti di rilettura.' }
+          { id: 'ex1', ref: 'Cap. 1 · Formula 7+3', text: '7 minuti di prova attiva + 3 righe di sintesi personale fissano più di 30 minuti di rilettura.' },
+          { id: 'ex2', ref: 'Cap. 2 · Storia AI', text: 'Dagli automi e macchine calcolatrici a Turing, Cibernetica e crescita della potenza di calcolo (~100x ogni 10 anni).' }
         ]
       },
       {
@@ -112,10 +113,13 @@ function seedData() {
         title: 'Atomic Habits',
         author: 'James Clear',
         cat: 'ATOMIC',
-        status: 'In arrivo',
-        progress: '0%',
-        notes: 'Spazio per trascrivere le idee chiave del documento/libro: 4 leggi, identità, attrito ambientale.',
-        excerpts: []
+        status: 'In lettura',
+        progress: 'Capitolo 2',
+        notes: 'Spazio per trascrivere le idee chiave: guadagni marginali dell\'1%, potenziale latente, sistema vs obiettivi e identità.',
+        excerpts: [
+          { id: 'ex3', ref: 'Cap. 1 · 1% al giorno', text: 'Non ci si eleva al livello dei propri obiettivi, si scende al livello del proprio metodo.' },
+          { id: 'ex4', ref: 'Cap. 2 · Identità', text: 'Ogni abitudine è un voto per il tipo di persona che vuoi diventare: conta vincere la maggioranza.' }
+        ]
       },
       {
         id: 'b3',
@@ -124,7 +128,7 @@ function seedData() {
         cat: 'ROMANZI',
         status: 'In lettura',
         progress: '50 pagine',
-        notes: 'Contenuto trasferito da Romanzi letti.docx: personaggi, tappe, spunti per temi e collegamenti.',
+        notes: 'Personaggi, tappe, spunti per temi e collegamenti.',
         excerpts: []
       }
     ],
@@ -137,46 +141,18 @@ function seedData() {
         body: 'Incolla o espandi qui tutto il testo del tuo file AI learning.docx (concetti, appunti su Claude/LLM, esempi di prompting e utilizzi di Gemini) così non resta intrappolato in un .docx.'
       },
       {
-        id: 'n1',
-        cat: 'GEMINI',
-        title: 'Vacanze di Natale (23/12 – 06/01) · PDF + Voce',
-        tag: 'Routine',
-        body: 'Carica le pagine di Biologia (blocchi da 4–5 pagine al giorno) e il 4 gennaio fai l\'interrogazione simulata di Storia e Filosofia usando la voce (una domanda alla volta, senza farti dire la soluzione).'
+        id: 'n_ai2',
+        cat: 'LIBRO_AI',
+        title: 'Cap. 2 — Un po\' di storia (Intelligenza umana e delle macchine)',
+        tag: 'Audio · Libro AI',
+        body: '1. Precursori: automi (movimenti automatici per stupire) e macchine calcolatrici (esigenze utilitaristiche).\n2. Anni \'40–\'50: retroazione, Alan Turing (macchine programmabili), Cibernetica di Wiener (1947), "cervelli elettronici".\n3. Cervello vs Computer: analogico/biologico vs digitale/binario (0 e 1).\n4. Linguaggio naturale (ambiguo, richiede contesto) vs linguaggi formali (senza ambiguità).\n5. Algoritmi: sequenze ordinate di istruzioni su input.\n6. Potenza di calcolo: ~100x ogni 10 anni.'
       },
       {
-        id: 'n2',
-        cat: 'GEMINI',
-        title: '10 min video AI · Gemini su YouTube',
-        tag: 'Routine',
-        body: 'Premi il tasto Gemini sul video e chiedi "Estrai i 3 concetti applicabili subito e il minutaggio esatto", poi scrivi le 3 righe della tua Formula 7+3.'
-      },
-      {
-        id: 'n3',
-        cat: 'GEMINI',
-        title: 'B2 e CV (marzo/aprile) · Canvas',
-        tag: 'Routine',
-        body: 'Apri Canvas per i Writing B2 (Test 1–6) e per il CV da mandare ai camp estivi/lavori stagionali: modifica solo i paragrafi deboli senza rigenerare tutto.'
-      },
-      {
-        id: 'n4',
-        cat: 'GEMINI',
-        title: 'Fine mese · Analisi dati / File upload',
-        tag: 'Routine',
-        body: 'Premi "Esporta dati" nell\'app Percorso 2027 (percorso-2027-dati.json), caricalo con la skill auditor-60-20-20 e chiedi: abitudini più saltate, scostamenti budget e correttivi per il mese successivo.'
-      },
-      {
-        id: 'n5',
-        cat: 'GEMINI',
-        title: 'Aggiornare la web app · Canvas (codice)',
-        tag: 'Routine',
-        body: 'Carica il file HTML in chat e chiedi una modifica precisa alla volta, testandola subito nell\'anteprima laterale.'
-      },
-      {
-        id: 'n6',
-        cat: 'GEMINI',
-        title: 'Confronto facoltà / conti / bandi · Deep Research',
-        tag: 'Routine',
-        body: 'Usalo solo 1–2 volte al mese per compiti grossi: requisiti TOLC (Biotecnologie vs Scienze Biologiche) o conti under 30 gratuiti.'
+        id: 'n_ah2',
+        cat: 'ATOMIC',
+        title: 'Cap. 2 — Come le abitudini formano la nostra identità',
+        tag: 'Audio · Atomic Habits',
+        body: '1. I 3 livelli (cipolla): Risultati, Procedimento, Identità.\n2. Esempio sigaretta ("non fumo" vs "sto cercando di smettere") e unghie di Brian Clark.\n3. Lato oscuro dell\'identità: convinzioni limitanti e bisogno di "disimparare".\n4. Procedimento in 2 fasi: decidi chi vuoi essere + dimostralo con piccoli "voti" quotidiani (basta la maggioranza).\n5. Ciclo di retroazione: le abitudini formano l\'identità e l\'identità forma le abitudini.'
       },
       {
         id: 'n7',
@@ -184,37 +160,17 @@ function seedData() {
         title: 'Skill: tutor-tolc',
         tag: 'Scuola/TOLC',
         body: 'RUOLO: Tutor universitario di Biologia, Biotecnologie e materie di 4ª superiore, esigente e sintetico.\nOBIETTIVO: Farmi capire e ricordare l\'argomento, non fare il lavoro al posto mio.\nREGOLE: 1) Chiedi appunti/PDF se mancano. 2) 3 domande diagnostiche. 3) Spiega solo ciò che sbaglio. 4) 5 domande una alla volta. 5) Prima indizio, non soluzione. 6) Chiudi con voto 1–10 e 2 lacune.'
-      },
-      {
-        id: 'n8',
-        cat: 'PROMPT',
-        title: 'Skill: coach-b2',
-        tag: 'Inglese B2',
-        body: 'RUOLO: Esaminatore e tutor inglese B2, diretto e rigoroso.\nREGOLE: Per Writing isola i 3 errori ricorrenti più gravi e proponi 1–2 alternative B2/C1. Per Speaking una domanda alla volta.'
-      },
-      {
-        id: 'n9',
-        cat: 'PROMPT',
-        title: 'Skill: auditor-60-20-20',
-        tag: 'Finanza',
-        body: 'RUOLO: Analista finanza personale numerico e critico.\nREGOLE: Applica 60/20/20 (Fondo intoccabile / Obiettivi e B2 / Svago e regali). Separa sempre Obiettivi da Svago/Regalo. Niente prediche, solo numeri e azioni correttive.'
       }
     ],
-    // In Documenti restano solo i 2 file essenziali richiesti
+    // In Documenti resta solo il collegamento alla cartella Drive dell'archivio zip
     docs: [
       {
-        id: 'd1',
-        name: 'Codice Attuale App.docx',
-        type: 'HTML / Codice',
-        where: 'Backup locale / Drive',
-        desc: 'Codice di riferimento della web app principale Percorso di crescita 2027.'
-      },
-      {
-        id: 'd2',
-        name: 'premi_voti_2026_2027_spese.xlsx',
-        type: 'Foglio Excel',
-        where: 'Archivio locale / Drive',
-        desc: 'Registro ufficiale voti, premi scolastici e spese 2026/2027.'
+        id: 'drive-tutto',
+        name: 'Cartella Drive — tutto (zip: tutto-20261227T140322Z-1-001.zip)',
+        type: 'Google Drive',
+        where: 'Google Drive · 4 file (4,58 MB): premi_voti_2026_2027_spese.xlsx, Manuale Patente (Cap. 1–2), Codice Attuale App e Obiettivi.docx',
+        url: '',
+        desc: 'Cartella unica con i file essenziali. Inserisci qui sotto il link diretto alla cartella su Google Drive per aprirla con un clic.'
       }
     ]
   };
@@ -235,7 +191,7 @@ try {
 
 function updateStorageMeter() {
   const bytes = new Blob([JSON.stringify(S)]).size;
-  const maxBytes = 5 * 1024 * 1024; // ~5 MB indicativi per localStorage
+  const maxBytes = 5 * 1024 * 1024;
   const pct = Math.min(100, Math.round((bytes / maxBytes) * 100));
   const kb = (bytes / 1024).toFixed(1);
   if ($('storageTxt')) $('storageTxt').textContent = `Spazio locale: ${kb} KB / ~5 MB (${pct}%)`;
@@ -361,7 +317,6 @@ function renderNotes() {
         el('div', { className: 'actions' }, copyBtn, editBtn, delBtn)
       ];
 
-      // Editor inline per incollare o aggiornare interi documenti (es. AI learning.docx)
       if (editingNoteId === n.id) {
         const tInp = el('input', { value: n.title, placeholder: 'Titolo' });
         const tagInp = el('input', { value: n.tag || '', placeholder: 'Tag' });
@@ -372,10 +327,7 @@ function renderNotes() {
           n.tag = tagInp.value.trim() || 'Appunto';
           n.body = bodyTa.value;
           editingNoteId = null;
-          if (save()) {
-            toast('Appunto salvato');
-            renderListOnly();
-          }
+          if (save()) { toast('Appunto salvato'); renderListOnly(); }
         };
         cardChildren.push(el('div', { className: 'editor-box' }, tInp, tagInp, bodyTa, saveBtn));
       }
@@ -437,7 +389,6 @@ function renderBooks() {
       el('div', { className: 'actions' }, statusBtn, editBtn, copyBtn, delBtn)
     ];
 
-    // Quaderno interno per incollare il testo del libro/documento e aggiungere estratti per capitolo
     if (editingBookId === b.id) {
       const progInp = el('input', { value: b.progress || '', placeholder: 'Avanzamento (es. Cap. 4 / 120 p.)' });
       const notesTa = el('textarea', { value: b.notes || '', style: 'min-height:170px', placeholder: 'Contenuto completo o riassunto del documento/libro...' });
@@ -445,10 +396,7 @@ function renderBooks() {
       saveBookBtn.onclick = () => {
         b.progress = progInp.value.trim();
         b.notes = notesTa.value;
-        if (save()) {
-          toast('Contenuto libro salvato');
-          render();
-        }
+        if (save()) { toast('Contenuto libro salvato'); render(); }
       };
       const exRef = el('input', { placeholder: 'Riferimento (es. Cap. 2 · p. 45)' });
       const exText = el('textarea', { placeholder: 'Cita o riassumi un passaggio chiave...' });
@@ -456,10 +404,7 @@ function renderBooks() {
       addExBtn.onclick = () => {
         if (!exText.value.trim()) return;
         b.excerpts.push({ id: 'ex' + Date.now(), ref: exRef.value.trim() || 'Estratto', text: exText.value.trim() });
-        if (save()) {
-          toast('Estratto aggiunto');
-          render();
-        }
+        if (save()) { toast('Estratto aggiunto'); render(); }
       };
       children.push(el('div', { className: 'editor-box' }, progInp, notesTa, saveBookBtn, exRef, exText, addExBtn));
     }
@@ -491,135 +436,63 @@ function renderBooks() {
       notes: fNotes.value.trim(),
       excerpts: []
     });
-    save();
-    toast('Libro aggiunto');
-    render();
+    save(); toast('Libro aggiunto'); render();
   };
 
-  return el('div', {},
-    el('h2', {}, 'Libri & Quaderni di lettura'),
-    ...cards,
-    el('h3', {}, 'Nuovo libro'),
-    f
-  );
+  return el('div', {}, el('h2', {}, 'Libri & Quaderni di lettura'), ...cards, el('h3', {}, 'Nuovo libro'), f);
 }
 
 function renderDocs() {
-  const cards = S.docs.map(d => {
-    const actions = [];
-    if (d.url) {
-      const link = el('a', { className: 'btn', href: d.url, target: '_blank', rel: 'noopener', textContent: 'Apri link' });
-      actions.push(link);
-    }
-    if (d.fileData) {
-      const dl = el('a', { className: 'btn', href: d.fileData, download: d.fileName || d.name, textContent: 'Scarica allegato' });
-      actions.push(dl);
-    }
+  const driveDoc = (S.docs && S.docs[0]) || seedData().docs[0];
+  if (!S.docs || !S.docs.length) S.docs = [driveDoc];
 
-    const delBtn = el('button', { type: 'button', className: 'del', textContent: 'Elimina' });
-    delBtn.onclick = () => {
-      S.docs = S.docs.filter(x => x.id !== d.id);
-      save();
-      render();
-    };
-
-    const fileInput = el('input', { type: 'file', hidden: true });
-    fileInput.onchange = e => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      if (f.size > 3.5 * 1024 * 1024) {
-        toast('File troppo grande (max ~3.5 MB). Usa il campo link Drive.');
-        e.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        d.fileData = reader.result;
-        d.fileName = f.name;
-        d.fileSize = Math.round(f.size / 1024) + ' KB';
-        if (save()) {
-          toast('File allegato');
-          render();
-        }
-      };
-      reader.readAsDataURL(f);
-      e.target.value = '';
-    };
-
-    const attachBtn = el('button', { type: 'button', textContent: d.fileData ? 'Sostituisci file' : '+ Allega file' });
-    attachBtn.onclick = () => fileInput.click();
-    actions.push(attachBtn, delBtn);
-
-    const statusMeta = d.fileData
-      ? `Allegato locale: ${d.fileName} (${d.fileSize || 'salvato'})`
-      : (d.where || 'Drive / PC');
-
-    return el('div', { className: 'card' },
-      el('div', { className: 'card-head' },
-        el('div', {},
-          el('div', { className: 'card-title' }, d.name),
-          el('div', { className: 'card-meta' }, statusMeta)
-        ),
-        el('span', { className: 'badge' }, d.fileData ? 'Allegato' : (d.type || 'File'))
-      ),
-      el('div', { className: 'card-body' }, d.desc || ''),
-      el('div', { className: 'actions' }, ...actions, fileInput)
-    );
+  const linkInp = el('input', {
+    value: driveDoc.url || '',
+    placeholder: 'Incolla qui il link della cartella Google Drive (https://drive.google.com/...)'
   });
 
-  const f = el('form');
-  const fName = el('input', { placeholder: 'Nome file (es. appunti_biologia.pdf)', required: true });
-  const fType = el('select', {}, ...['Word / Doc', 'PDF', 'Foglio Excel', 'HTML / Codice', 'Altro'].map(t => el('option', { value: t }, t)));
-  const fWhere = el('input', { className: 'full', placeholder: 'Dove si trova (es. Google Drive / Cartella Studio)' });
-  const fUrl = el('input', { className: 'full', placeholder: 'Link diretto opzionale (es. URL di Google Drive / Docs)' });
-  const fFile = el('input', { type: 'file', className: 'full' });
-  const fDesc = el('textarea', { className: 'full', placeholder: 'A cosa serve questo file...' });
-  f.append(
-    fName, fType, fWhere, fUrl,
-    el('div', { className: 'full mut' }, 'Allega file direttamente (opzionale, max ~3.5 MB):'),
-    fFile, fDesc,
-    el('button', { type: 'submit', className: 'go full' }, '+ Aggiungi documento all\'indice')
-  );
-  f.onsubmit = e => {
-    e.preventDefault();
-    if (!fName.value.trim()) return;
-    const newDoc = {
-      id: 'd' + Date.now(),
-      name: fName.value.trim(),
-      type: fType.value,
-      where: fWhere.value.trim(),
-      url: fUrl.value.trim(),
-      desc: fDesc.value.trim()
-    };
-    const file = fFile.files && fFile.files[0];
-    if (file) {
-      if (file.size > 3.5 * 1024 * 1024) {
-        toast('File troppo grande (max ~3.5 MB). Usa il campo link Drive.');
-        return;
-      }
-      const r = new FileReader();
-      r.onload = () => {
-        newDoc.fileData = r.result;
-        newDoc.fileName = file.name;
-        newDoc.fileSize = Math.round(file.size / 1024) + ' KB';
-        S.docs.unshift(newDoc);
-        if (save()) {
-          toast('Documento allegato');
-          render();
-        }
-      };
-      r.readAsDataURL(file);
-    } else {
-      S.docs.unshift(newDoc);
-      save(); toast('Documento registrato'); render();
+  const saveLinkBtn = el('button', { type: 'button', className: 'go', textContent: 'Salva link Drive' });
+  saveLinkBtn.onclick = () => {
+    const val = linkInp.value.trim();
+    if (val && !/^https?:\/\//i.test(val)) {
+      toast('Inserisci un URL valido (https://...)');
+      return;
     }
+    driveDoc.url = val;
+    if (save()) { toast(val ? 'Link cartella Drive salvato' : 'Link rimosso'); render(); }
   };
 
+  const actions = [saveLinkBtn];
+  if (driveDoc.url) {
+    actions.unshift(el('a', {
+      className: 'btn',
+      href: driveDoc.url,
+      target: '_blank',
+      rel: 'noopener',
+      textContent: 'Apri cartella Drive'
+    }));
+  }
+
+  const card = el('div', { className: 'card' },
+    el('div', { className: 'card-head' },
+      el('div', {},
+        el('div', { className: 'card-title' }, driveDoc.name),
+        el('div', { className: 'card-meta' }, driveDoc.where || 'Google Drive')
+      ),
+      el('span', { className: 'badge' }, driveDoc.url ? 'Collegata' : 'Da collegare')
+    ),
+    el('div', { className: 'card-body' }, driveDoc.desc || ''),
+    el('div', { className: 'editor-box' },
+      el('div', { className: 'mut' }, 'Link cartella Google Drive:'),
+      linkInp
+    ),
+    el('div', { className: 'actions' }, ...actions)
+  );
+
   return el('div', {},
-    el('h2', {}, 'File essenziali'),
-    el('div', { className: 'mut', style: 'margin-bottom:10px' }, 'Solo il codice attuale dell\'app e il registro voti/premi/spese. Tutto il resto vive già in Appunti e Libri.'),
-    ...(cards.length ? cards : [el('div', { className: 'empty' }, 'Nessun documento nell\'indice.')]),
-    el('h3', {}, 'Aggiungi / aggiorna file essenziale'), f
+    el('h2', {}, 'Documenti'),
+    el('div', { className: 'mut', style: 'margin-bottom:10px' }, 'Solo il collegamento alla cartella Drive con i 4 file dell\'archivio zip.'),
+    card
   );
 }
 
@@ -637,7 +510,6 @@ function render() {
   updateStorageMeter();
 }
 
-// Esportazione Markdown unica per studio/revisione fuori dall'app
 $('expMd').onclick = () => {
   const lines = ['# Archivio Conoscenza 2027', ''];
   lines.push('## Libri');
@@ -657,8 +529,7 @@ $('expMd').onclick = () => {
 $('exp').onclick = () => {
   const b = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(b), download: 'archivio-conoscenza-2027.json' });
-  a.click();
-  URL.revokeObjectURL(a.href);
+  a.click(); URL.revokeObjectURL(a.href);
   toast('Backup esportato');
 };
 $('imp').onclick = () => $('file').click();
