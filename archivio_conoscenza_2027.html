@@ -58,16 +58,19 @@ textarea{resize:vertical;min-height:80px}
 .sub-item{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.22)}
 .empty{text-align:center;color:var(--mut);padding:20px;background:var(--card);border:1px dashed var(--line);border-radius:12px;font-size:14px}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--mut);margin-top:4px}
 </style>
 </head>
 <body>
 <main>
   <h1>Archivio Conoscenza 2027</h1>
-  <div class="mut">Libri, appunti AI, workflow Gemini e cartella Drive — separato dal tracker quotidiano</div>
+  <div class="mut">Libri, appunti AI, workflow Gemini e cartella Drive — sincronizzato col cloud</div>
+  <div class="sync-pill" id="syncStatus">☁️ Sync cloud: in attesa...</div>
   <nav id="nav"></nav>
   <div id="app"></div>
-  <h2>Copia di sicurezza</h2>
+  <h2>Copia di sicurezza & Cloud</h2>
   <div class="modes">
+    <button id="syncNow" type="button" class="go">Sincronizza ora</button>
     <button id="exp" type="button">Esporta dati (.json)</button>
     <button id="imp" type="button">Importa dati (.json)</button>
     <button id="expMd" type="button">Esporta tutto (.md)</button>
@@ -81,6 +84,7 @@ textarea{resize:vertical;min-height:80px}
 </main>
 <script>
 const KEY = 'archivio_conoscenza_2027_v1';
+const AUTO_URL = 'https://script.google.com/macros/s/AKfycbxo1dYL3uVpgJc72xMsSUw-7FkD-21Ku9qeWelWErRDwVVFlq_uGkLraW2n3q-Rs-SetA/exec';
 
 // Categorie principali di appunti, riassunti e prompt
 const CATS = {
@@ -162,7 +166,6 @@ function seedData() {
         body: 'RUOLO: Tutor universitario di Biologia, Biotecnologie e materie di 4ª superiore, esigente e sintetico.\nOBIETTIVO: Farmi capire e ricordare l\'argomento, non fare il lavoro al posto mio.\nREGOLE: 1) Chiedi appunti/PDF se mancano. 2) 3 domande diagnostiche. 3) Spiega solo ciò che sbaglio. 4) 5 domande una alla volta. 5) Prima indizio, non soluzione. 6) Chiudi con voto 1–10 e 2 lacune.'
       }
     ],
-    // In Documenti resta solo il collegamento alla cartella Drive dell'archivio zip
     docs: [
       {
         id: 'drive-tutto',
@@ -172,7 +175,8 @@ function seedData() {
         url: '',
         desc: 'Cartella unica con i file essenziali. Inserisci qui sotto il link diretto alla cartella su Google Drive per aprirla con un clic.'
       }
-    ]
+    ],
+    updatedAt: null
   };
 }
 
@@ -189,6 +193,13 @@ try {
   S = seedData();
 }
 
+const $ = id => document.getElementById(id);
+
+function setSyncStatus(msg) {
+  const elS = $('syncStatus');
+  if (elS) elS.textContent = msg;
+}
+
 function updateStorageMeter() {
   const bytes = new Blob([JSON.stringify(S)]).size;
   const maxBytes = 5 * 1024 * 1024;
@@ -198,10 +209,73 @@ function updateStorageMeter() {
   if ($('storageBar')) $('storageBar').style.width = pct + '%';
 }
 
+// ===== SYNC CLOUD AUTOMATICO (ARCHIVIO_STATE_V1 su DB_PERCORSO_2027) =====
+let _archSyncTimer = null;
+
+async function pullArchivioFromCloud(silent = true) {
+  if (!AUTO_URL) return;
+  try {
+    setSyncStatus('☁️ Sync cloud: controllo aggiornamenti...');
+    const res = await fetch(AUTO_URL);
+    const data = await res.json();
+    if (!data.ok) {
+      setSyncStatus('⚠️ Sync cloud: errore risposta');
+      return;
+    }
+    if (data.archivioState && data.archivioState.updatedAt && (!S.updatedAt || data.archivioState.updatedAt > S.updatedAt)) {
+      S = data.archivioState;
+      S.books = (S.books || []).map(b => ({ excerpts: [], ...b }));
+      localStorage.setItem(KEY, JSON.stringify(S));
+      render();
+      setSyncStatus('☁️ Sync cloud: aggiornato da altro dispositivo');
+      if (!silent) toast('Dati aggiornati dal cloud');
+    } else {
+      setSyncStatus('☁️ Sync cloud: allineato');
+      if (!silent) toast('Già allineato col cloud');
+    }
+  } catch (err) {
+    console.warn('Pull Archivio:', err);
+    setSyncStatus('⚠️ Sync cloud: offline o errore rete');
+  }
+}
+
+async function pushArchivioToCloud(silent = true) {
+  if (!AUTO_URL) return;
+  try {
+    S.updatedAt = new Date().toISOString();
+    localStorage.setItem(KEY, JSON.stringify(S));
+    setSyncStatus('☁️ Sync cloud: salvataggio...');
+    const res = await fetch(AUTO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ mode: 'SYNC_ARCHIVIO', state: S })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      setSyncStatus('☁️ Sync cloud: salvato (' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ')');
+      if (!silent) toast('Archivio sincronizzato sul cloud');
+    } else {
+      setSyncStatus('⚠️ Sync cloud: ' + (data.error || 'errore'));
+      if (!silent) toast('Errore sync: ' + (data.error || 'sconosciuto'));
+    }
+  } catch (err) {
+    console.warn('Push Archivio:', err);
+    setSyncStatus('⚠️ Sync cloud: errore invio');
+    if (!silent) toast('Errore rete durante il sync');
+  }
+}
+
+function scheduleArchivioPush() {
+  clearTimeout(_archSyncTimer);
+  _archSyncTimer = setTimeout(() => pushArchivioToCloud(true), 2000);
+}
+
 function save() {
   try {
+    S.updatedAt = new Date().toISOString();
     localStorage.setItem(KEY, JSON.stringify(S));
     updateStorageMeter();
+    scheduleArchivioPush();
     return true;
   } catch (e) {
     console.error(e);
@@ -210,7 +284,6 @@ function save() {
   }
 }
 
-const $ = id => document.getElementById(id);
 function el(tag, props, ...children) {
   const e = document.createElement(tag);
   Object.assign(e, props || {});
@@ -510,6 +583,8 @@ function render() {
   updateStorageMeter();
 }
 
+$('syncNow').onclick = () => pushArchivioToCloud(false);
+
 $('expMd').onclick = () => {
   const lines = ['# Archivio Conoscenza 2027', ''];
   lines.push('## Libri');
@@ -549,6 +624,7 @@ $('file').onchange = e => {
 };
 
 render();
+pullArchivioFromCloud(true);
 </script>
 </body>
 </html>
