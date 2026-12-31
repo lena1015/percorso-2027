@@ -499,10 +499,16 @@ function renderBooks() {
       const exRef = el('input', { placeholder: 'Riferimento (es. Cap. 2 · p. 45)' });
       const exText = el('textarea', { placeholder: 'Cita o riassumi un passaggio chiave...' });
       const addExBtn = el('button', { type: 'button', textContent: '+ Aggiungi estratto / capitolo' });
-      addExBtn.onclick = () => {
+     addExBtn.onclick = () => {
         if (!exText.value.trim()) return;
-        b.excerpts.push({ id: 'ex' + Date.now(), ref: exRef.value.trim() || 'Estratto', text: exText.value.trim() });
-        if (save()) { toast('Estratto aggiunto'); render(); }
+        const ref = exRef.value.trim() || 'Estratto';
+        const txt = exText.value.trim();
+        b.excerpts.push({ id: 'ex' + Date.now(), ref: ref, text: txt });
+        if (save()) {
+          sendNotaToDoc(b.cat, b.title + ' · ' + ref, txt, 'Estratto libro');
+          toast('Estratto aggiunto');
+          render();
+        }
       };
       children.push(el('div', { className: 'editor-box' }, progInp, notesTa, saveBookBtn, exRef, exText, addExBtn));
     }
