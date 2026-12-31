@@ -269,7 +269,24 @@ function scheduleArchivioPush() {
   clearTimeout(_archSyncTimer);
   _archSyncTimer = setTimeout(() => pushArchivioToCloud(true), 2000);
 }
-
+async function sendNotaToDoc(cat, title, body, tag) {
+  if (!AUTO_URL) return;
+  try {
+    await fetch(AUTO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        mode: 'APPEND_DOC',
+        cat: cat,
+        title: title,
+        tag: tag || '',
+        body: body
+      })
+    });
+  } catch (err) {
+    console.warn('Invio a Google Doc fallito:', err);
+  }
+}
 function save() {
   try {
     S.updatedAt = new Date().toISOString();
