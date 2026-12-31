@@ -437,8 +437,16 @@ function renderNotes() {
   f.onsubmit = e => {
     e.preventDefault();
     if (!fTitle.value.trim() || !fBody.value.trim()) return;
-    S.notes.unshift({ id: 'n' + Date.now(), cat: fCat.value, tag: fTag.value.trim() || 'Appunto', title: fTitle.value.trim(), body: fBody.value.trim() });
-    save(); toast('Appunto salvato'); render();
+    const cat = fCat.value;
+    const tag = fTag.value.trim() || 'Appunto';
+    const title = fTitle.value.trim();
+    const body = fBody.value.trim();
+
+    S.notes.unshift({ id: 'n' + Date.now(), cat, tag, title, body });
+    save();
+    sendNotaToDoc(cat, title, body, tag);
+    toast('Appunto salvato');
+    render();
   };
 
   return el('div', {}, search, chips, listWrap, el('h3', {}, 'Nuovo appunto / testo di documento'), f);
